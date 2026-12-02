@@ -126,7 +126,7 @@ function Main() {
     } catch {}
   };
 
-  const toggleLive = () => (source?.kind === 'live' ? stop() : playSource({ kind: 'live' }));
+  const toggleLive = () => (source?.kind === 'live' && !userPaused ? stop() : playSource({ kind: 'live' }));
 
   useEffect(() => {
     if (source) {
@@ -136,17 +136,22 @@ function Main() {
     }
   }, [lockMeta]);
 
-  // Live stream weggevallen? Na 6 sec opnieuw verbinden.
+  // Zelf op pauze gedrukt (in de app of op het vergrendelscherm)? Dan NIET opnieuw verbinden.
+  const userPaused =
+    status.timeControlStatus === 'paused' && status.playbackState !== 'failed' && !status.didJustFinish;
+
+  // Live stream weggevallen (fout of blijft hangen)? Na 6 sec opnieuw verbinden.
   useEffect(() => {
     if (source?.kind !== 'live') return;
-    if (!status.playing && !status.isBuffering) retry.current = setTimeout(() => playSource({ kind: 'live' }), 6000);
+    if (status.playing || userPaused) return;
+    retry.current = setTimeout(() => playSource({ kind: 'live' }), 6000);
     return () => {
       if (retry.current) clearTimeout(retry.current);
     };
-  }, [status.playing, status.isBuffering, source]);
+  }, [status.playing, status.isBuffering, status.timeControlStatus, status.playbackState, source]);
 
   const liveOn = source?.kind === 'live';
-  const liveLoading = liveOn && !status.playing;
+  const liveLoading = liveOn && !status.playing && !userPaused;
 
   return (
     <View style={s.root}>
