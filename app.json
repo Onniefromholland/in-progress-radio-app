@@ -17,7 +17,9 @@
       "buildNumber": "1",
       "supportsTablet": true,
       "infoPlist": {
-        "UIBackgroundModes": ["audio"],
+        "UIBackgroundModes": [
+          "audio"
+        ],
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -44,6 +46,12 @@
     ],
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "owner": "onniefromhollands-team",
+    "extra": {
+      "eas": {
+        "projectId": "2d770d7f-c204-4d0c-b222-d5c045258f37"
+      }
     }
   }
 }
