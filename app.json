@@ -15,7 +15,7 @@
     "ios": {
       "bundleIdentifier": "com.inprogressradio.app",
       "buildNumber": "1",
-      "supportsTablet": true,
+      "supportsTablet": false,
       "infoPlist": {
         "UIBackgroundModes": [
           "audio"

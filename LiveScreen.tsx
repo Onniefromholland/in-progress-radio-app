@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CONFIG } from './config';
 import { NowPlaying, Slot, toBlocks, todayIndex } from './api';
@@ -164,7 +165,7 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
         )}
 
         <Pressable style={s.web} onPress={() => Linking.openURL(CONFIG.links[0].url)}>
-          <Text style={s.webIcon}>◍</Text>
+          <Ionicons name="globe-outline" size={22} color="#fff" />
           <Text style={s.webText}>Website</Text>
         </Pressable>
         <Text style={s.status}>{error || (playing ? 'Playing live' : loading ? 'Connecting…' : 'Tap play to listen live')}</Text>
