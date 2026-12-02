@@ -101,9 +101,6 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
         </View>
         <Pressable style={s.brand} onPress={() => Linking.openURL(CONFIG.links[0].url)} accessibilityLabel="In Progress Radio website">
           <Image source={{ uri: CONFIG.iconUrl }} style={s.brandIcon} />
-          <Text style={s.brandText}>
-            IN PROGRESS <Text style={{ color: Y }}>RADIO</Text>
-          </Text>
         </Pressable>
       </View>
 
@@ -192,7 +189,7 @@ const s = StyleSheet.create({
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#000', opacity: 0.6 },
   livePillText: { ...BLACK_FONT, color: '#000', fontSize: 13, letterSpacing: 0.3 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandIcon: { width: 30, height: 30, borderRadius: 6 },
+  brandIcon: { width: 44, height: 44, borderRadius: 10 },
   brandText: { ...BLACK_FONT, color: '#fff', fontSize: 13 },
   content: { paddingHorizontal: 18, gap: 18 },
   onair: { flexDirection: 'row', alignItems: 'center', gap: 14 },
