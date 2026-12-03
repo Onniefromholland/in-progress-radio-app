@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LiveScreen, { Y } from './LiveScreen';
+import { useArtwork } from './artwork';
 import { StatusBar } from 'expo-status-bar';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { CONFIG } from './config';
@@ -95,11 +96,15 @@ function Main() {
     return { title: CONFIG.stationName, artist: CONFIG.slogan };
   }, [np, onAir]);
 
+  // Albumhoes van het nummer dat nu speelt (alleen bij een echt nummer, niet bij "Radio Show")
+  const realTrack = !!np.current && !/in progress radio/i.test(np.current.artist) && !/radio show/i.test(np.current.title);
+  const cover = useArtwork(np.current?.artist, np.current?.title, realTrack);
+
   const lockMeta = useMemo(() => {
     if (source?.kind === 'episode')
       return { title: source.ep.title, artist: CONFIG.stationName, albumTitle: 'Podcast', artworkUrl: source.ep.image || CONFIG.artworkUrl };
-    return { title: liveMeta.title, artist: liveMeta.artist, albumTitle: CONFIG.stationName, artworkUrl: onAir?.photo || CONFIG.artworkUrl };
-  }, [source, liveMeta, onAir]);
+    return { title: liveMeta.title, artist: liveMeta.artist, albumTitle: CONFIG.stationName, artworkUrl: cover || onAir?.photo || CONFIG.artworkUrl };
+  }, [source, liveMeta, onAir, cover]);
 
   // ---------- playback ----------
   const playSource = (s: Source) => {
@@ -171,6 +176,7 @@ function Main() {
             slots={slots}
             now={clock}
             title={liveMeta.title}
+            cover={cover}
             artist={liveMeta.artist}
             playing={liveOn && status.playing}
             loading={!!liveLoading}

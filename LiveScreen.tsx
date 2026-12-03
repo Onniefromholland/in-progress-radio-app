@@ -14,7 +14,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CONFIG } from './config';
-import { NowPlaying, Slot, toBlocks, todayIndex } from './api';
+import { NowPlaying, Slot, Track, toBlocks, todayIndex } from './api';
+import { useArtwork } from './artwork';
 
 // Kleuren en stijl 1-op-1 uit radio-app/player.css
 export const Y = '#fdfa07';
@@ -32,13 +33,14 @@ type Props = {
   now: Date;
   title: string;
   artist: string;
+  cover?: string | null;
   playing: boolean;
   loading: boolean;
   error: string | null;
   onToggle: () => void;
 };
 
-export default function LiveScreen({ np, slots, now, title, artist, playing, loading, error, onToggle }: Props) {
+export default function LiveScreen({ np, slots, now, title, artist, cover, playing, loading, error, onToggle }: Props) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [showHistory, setShowHistory] = useState(false);
@@ -87,7 +89,7 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
           />
         ) : (
           <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-            <Image source={require('./assets/logo-full.png')} style={{ width: '70%', aspectRatio: 913 / 798 }} resizeMode="contain" />
+            <Image source={require('./assets/logo-full.png')} style={{ width: width * 0.7, height: (width * 0.7 * 798) / 913 }} resizeMode="contain" />
           </View>
         )}
         <LinearGradient colors={['transparent', '#000']} start={{ x: 0, y: 0.65 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -126,7 +128,7 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
         {/* nu-speelt kaart */}
         <View style={s.now}>
           <Text style={s.nowLabel}>Live</Text>
-          <Image source={photo ? { uri: photo } : require('./assets/logo-circle-t.png')} style={s.nowArt} resizeMode={photo ? 'cover' : 'contain'} />
+          <Image source={cover ? { uri: cover } : photo ? { uri: photo } : require('./assets/logo-circle-t.png')} style={s.nowArt} resizeMode={cover || photo ? 'cover' : 'contain'} />
           <View style={{ flex: 1 }}>
             <Text style={s.nowTitle} numberOfLines={1}>{title.toUpperCase()}</Text>
             <Text style={s.nowArtist} numberOfLines={1}>{artist.toUpperCase()}</Text>
@@ -153,10 +155,7 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
         {showHistory && (
           <View style={s.history}>
             {np.history.slice(0, 10).map((t, i) => (
-              <View key={i} style={[s.histRow, i > 0 && { borderTopWidth: 1, borderTopColor: '#1d1d1d' }]}>
-                <Text style={s.histTitle} numberOfLines={1}>{t.title.toUpperCase()}</Text>
-                <Text style={s.histArtist} numberOfLines={1}>{t.artist}</Text>
-              </View>
+              <HistoryRow key={i} track={t} first={i === 0} />
             ))}
           </View>
         )}
@@ -168,6 +167,19 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
         <Text style={s.status}>{error || (playing ? 'Playing live' : loading ? 'Connecting…' : 'Tap play to listen live')}</Text>
       </View>
     </ScrollView>
+  );
+}
+
+function HistoryRow({ track, first }: { track: Track; first: boolean }) {
+  const art = useArtwork(track.artist, track.title);
+  return (
+    <View style={[s.histRow, !first && { borderTopWidth: 1, borderTopColor: '#1d1d1d' }]}>
+      <Image source={art ? { uri: art } : require('./assets/logo-circle-t.png')} style={s.histArt} />
+      <View style={{ flex: 1 }}>
+        <Text style={s.histTitle} numberOfLines={1}>{track.title.toUpperCase()}</Text>
+        <Text style={s.histArtist} numberOfLines={1}>{track.artist}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -223,7 +235,8 @@ const s = StyleSheet.create({
   outlinePill: { marginLeft: 'auto', borderWidth: 1.5, borderColor: Y, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   outlinePillText: { ...BLACK_FONT, color: Y, fontSize: 11 },
   history: { borderWidth: 1, borderColor: '#222', borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.6)' },
-  histRow: { paddingHorizontal: 14, paddingVertical: 10 },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  histArt: { width: 44, height: 44, borderRadius: 4 },
   histTitle: { ...BLACK_FONT, color: '#fff', fontSize: 13 },
   histArtist: { color: MUTE, fontSize: 12, marginTop: 2 },
   web: { alignItems: 'center', alignSelf: 'flex-start', gap: 2 },
