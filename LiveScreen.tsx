@@ -66,13 +66,22 @@ export default function LiveScreen({ np, slots, now, title, artist, cover, playi
 
   const photoH = Math.min(height * 0.58, width * 1.2);
   const overlap = Math.min(height * 0.16, width * 0.32);
+  // ruimte tussen bovenbalk en de pillen, voor albumhoes of logo
+  const freeH = photoH - (insets.top + 50) - (overlap + 16);
+  const artSize = Math.max(120, Math.min(width * 0.72, freeH));
+  const logoW = Math.max(140, Math.min(width * 0.62, (freeH * 913) / 798));
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#000' }} contentContainerStyle={{ paddingBottom: 24 }}>
       {/* sfeer-gloed van de foto + gele gloed */}
-      <View style={[StyleSheet.absoluteFill, { height: height * 0.8 }]} pointerEvents="none">
-        {photo ? (
-          <Image source={{ uri: photo }} blurRadius={60} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" />
+      <View style={[StyleSheet.absoluteFill, { height: photo ? height * 0.8 : height }]} pointerEvents="none">
+        {photo || cover ? (
+          <Image
+            source={{ uri: (photo || cover) as string }}
+            blurRadius={photo ? 60 : 40}
+            style={[StyleSheet.absoluteFill, { opacity: photo ? 0.35 : 0.55 }]}
+            resizeMode="cover"
+          />
         ) : null}
         <View style={[s.yGlow, { left: width * 0.5 - 180, top: photoH * 0.35 - 180 }]} />
         <LinearGradient colors={['transparent', '#000']} start={{ x: 0, y: 0.4 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -88,11 +97,26 @@ export default function LiveScreen({ np, slots, now, title, artist, cover, playi
             onError={() => (src.cut && photo ? setSrc({ uri: photo, cut: false }) : setSrc(null))}
           />
         ) : (
-          <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-            <Image source={require('./assets/logo-full.png')} style={{ width: width * 0.7, height: (width * 0.7 * 798) / 913 }} resizeMode="contain" />
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + 50, paddingBottom: overlap + 16 },
+            ]}
+          >
+            {cover ? (
+              <Image source={{ uri: cover }} style={[s.coverArt, { width: artSize, height: artSize }]} resizeMode="cover" />
+            ) : (
+              <Image
+                source={require('./assets/logo-full.png')}
+                style={{ width: logoW, height: (logoW * 798) / 913 }}
+                resizeMode="contain"
+              />
+            )}
           </View>
         )}
-        <LinearGradient colors={['transparent', '#000']} start={{ x: 0, y: 0.65 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+        {src ? (
+          <LinearGradient colors={['transparent', '#000']} start={{ x: 0, y: 0.65 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+        ) : null}
       </View>
 
       {/* bovenbalk: LIVE NOW + logo */}
@@ -186,6 +210,7 @@ function HistoryRow({ track, first }: { track: Track; first: boolean }) {
 const BLACK_FONT = { fontWeight: '900' as const, fontFamily: undefined };
 
 const s = StyleSheet.create({
+  coverArt: { borderRadius: 14, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } },
   yGlow: { position: 'absolute', width: 360, height: 360, borderRadius: 180, backgroundColor: 'rgba(253,250,7,0.10)' },
   top: {
     position: 'absolute',
