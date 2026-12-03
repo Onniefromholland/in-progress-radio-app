@@ -87,7 +87,7 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
           />
         ) : (
           <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-            <Image source={{ uri: CONFIG.artworkUrl }} style={{ width: '62%', aspectRatio: 1, opacity: 0.9 }} resizeMode="contain" />
+            <Image source={require('./assets/logo-full.png')} style={{ width: '70%', aspectRatio: 913 / 798 }} resizeMode="contain" />
           </View>
         )}
         <LinearGradient colors={['transparent', '#000']} start={{ x: 0, y: 0.65 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -126,7 +126,7 @@ export default function LiveScreen({ np, slots, now, title, artist, playing, loa
         {/* nu-speelt kaart */}
         <View style={s.now}>
           <Text style={s.nowLabel}>Live</Text>
-          <Image source={{ uri: photo || CONFIG.artworkUrl }} style={s.nowArt} />
+          <Image source={photo ? { uri: photo } : require('./assets/logo-circle-t.png')} style={s.nowArt} resizeMode={photo ? 'cover' : 'contain'} />
           <View style={{ flex: 1 }}>
             <Text style={s.nowTitle} numberOfLines={1}>{title.toUpperCase()}</Text>
             <Text style={s.nowArtist} numberOfLines={1}>{artist.toUpperCase()}</Text>
@@ -215,7 +215,7 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
   nowLabel: { width: 44, textAlign: 'center', fontWeight: '700', fontSize: 14, color: '#fff' },
-  nowArt: { width: 50, height: 50, borderRadius: 4, backgroundColor: '#111' },
+  nowArt: { width: 50, height: 50, borderRadius: 4 },
   nowTitle: { ...BLACK_FONT, color: '#fff', fontSize: 15 },
   nowArtist: { color: MUTE, fontSize: 12, marginTop: 2 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
