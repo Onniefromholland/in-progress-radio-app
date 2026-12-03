@@ -67,9 +67,9 @@ export default function LiveScreen({ np, slots, now, title, artist, cover, playi
   const photoH = Math.min(height * 0.58, width * 1.2);
   const overlap = Math.min(height * 0.16, width * 0.32);
   // ruimte tussen bovenbalk en de pillen, voor albumhoes of logo
-  const freeH = photoH - (insets.top + 50) - (overlap + 16);
+  const freeH = photoH - (insets.top + 76) - (overlap + 16);
   const artSize = Math.max(120, Math.min(width * 0.72, freeH));
-  const logoW = Math.max(140, Math.min(width * 0.62, (freeH * 913) / 798));
+  const circleSize = Math.max(120, Math.min(width * 0.55, freeH));
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#000' }} contentContainerStyle={{ paddingBottom: 24 }}>
@@ -83,7 +83,7 @@ export default function LiveScreen({ np, slots, now, title, artist, cover, playi
             resizeMode="cover"
           />
         ) : null}
-        <View style={[s.yGlow, { left: width * 0.5 - 180, top: photoH * 0.35 - 180 }]} />
+        {photo || !cover ? <View style={[s.yGlow, { left: width * 0.5 - 180, top: photoH * 0.35 - 180 }]} /> : null}
         <LinearGradient colors={['transparent', '#000']} start={{ x: 0, y: 0.4 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
       </View>
 
@@ -100,15 +100,15 @@ export default function LiveScreen({ np, slots, now, title, artist, cover, playi
           <View
             style={[
               StyleSheet.absoluteFill,
-              { alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + 50, paddingBottom: overlap + 16 },
+              { alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + 76, paddingBottom: overlap + 16 },
             ]}
           >
             {cover ? (
               <Image source={{ uri: cover }} style={[s.coverArt, { width: artSize, height: artSize }]} resizeMode="cover" />
             ) : (
               <Image
-                source={require('./assets/logo-full.png')}
-                style={{ width: logoW, height: (logoW * 798) / 913 }}
+                source={require('./assets/logo-circle-t.png')}
+                style={{ width: circleSize, height: circleSize }}
                 resizeMode="contain"
               />
             )}
