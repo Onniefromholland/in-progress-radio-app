@@ -162,11 +162,15 @@ function Main() {
   playRef.current = playSource;
   const episodesRef = useRef(episodes);
   episodesRef.current = episodes;
+  const sourceRef = useRef(source);
+  sourceRef.current = source;
 
   useEffect(() => {
     if (!CarPlay) return;
     const sub = CarPlay.addListener('onCommand', (cmd) => {
       if (cmd.type === 'live') {
+        // Automatisch starten bij openen in CarPlay: niet onderbreken als er al iets speelt
+        if (cmd.auto && sourceRef.current) return;
         playRef.current({ kind: 'live' });
       } else if (cmd.type === 'podcast') {
         const ep = episodesRef.current?.find((e) => e.url === cmd.url) ?? { title: cmd.title || CONFIG.stationName, date: '', url: cmd.url };
