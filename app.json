@@ -2,7 +2,7 @@
   "expo": {
     "name": "In Progress Radio",
     "slug": "in-progress-radio",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -42,7 +42,8 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": true
         }
-      ]
+      ],
+      "./plugins/withCarPlay"
     ],
     "web": {
       "favicon": "./assets/favicon.png"

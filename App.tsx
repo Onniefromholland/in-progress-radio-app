@@ -17,6 +17,7 @@ import { useArtwork } from './artwork';
 import { StatusBar } from 'expo-status-bar';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { CONFIG } from './config';
+import { CarPlay } from './modules/ipr-carplay/src';
 import {
   Episode,
   NowPlaying,
@@ -75,6 +76,7 @@ function Main() {
     );
     loadNp();
     loadSchedule();
+    if (CarPlay) loadPodcasts(); // CarPlay toont de podcastlijst meteen
     const a = setInterval(loadNp, 15000);
     const b = setInterval(() => setClock(new Date()), 30000);
     const c = setInterval(loadSchedule, 15 * 60000);
@@ -154,6 +156,47 @@ function Main() {
       if (retry.current) clearTimeout(retry.current);
     };
   }, [status.playing, status.isBuffering, status.timeControlStatus, status.playbackState, source]);
+
+  // ---------- CarPlay ----------
+  const playRef = useRef(playSource);
+  playRef.current = playSource;
+  const episodesRef = useRef(episodes);
+  episodesRef.current = episodes;
+
+  useEffect(() => {
+    if (!CarPlay) return;
+    const sub = CarPlay.addListener('onCommand', (cmd) => {
+      if (cmd.type === 'live') {
+        playRef.current({ kind: 'live' });
+      } else if (cmd.type === 'podcast') {
+        const ep = episodesRef.current?.find((e) => e.url === cmd.url) ?? { title: cmd.title || CONFIG.stationName, date: '', url: cmd.url };
+        playRef.current({ kind: 'episode', ep });
+      }
+    });
+    CarPlay.ready();
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!CarPlay || !episodes) return;
+    try {
+      CarPlay.setPodcasts(
+        episodes.slice(0, 25).map((e) => ({
+          title: e.title,
+          url: e.url,
+          detail: [e.date, e.duration].filter(Boolean).join(' · '),
+          image: e.image || '',
+        })),
+      );
+    } catch {}
+  }, [episodes]);
+
+  useEffect(() => {
+    if (!CarPlay) return;
+    try {
+      CarPlay.setLiveInfo(liveMeta.title || 'Live radio', liveMeta.artist || CONFIG.slogan);
+    } catch {}
+  }, [liveMeta]);
 
   const liveOn = source?.kind === 'live';
   const liveLoading = liveOn && !status.playing && !userPaused;
