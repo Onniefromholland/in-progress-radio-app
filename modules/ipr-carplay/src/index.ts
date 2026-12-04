@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 
-export type CarPlayCommand = { type: 'live' } | { type: 'podcast'; url: string; title?: string };
+export type CarPlayCommand = { type: 'live'; auto?: boolean } | { type: 'podcast'; url: string; title?: string };
 export type CarPlayPodcast = { title: string; url: string; detail?: string; image?: string };
 
 type CarPlayModule = {
