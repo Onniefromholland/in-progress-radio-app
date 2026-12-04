@@ -23,6 +23,11 @@ public class IPRCarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDel
     let template = CPListTemplate(title: "In Progress Radio", sections: makeSections())
     listTemplate = template
     interfaceController.setRootTemplate(template, animated: false, completion: nil)
+
+    // Radio station: start the live stream right away (JS ignores this if something is already
+    // playing) and open the player. The list stays reachable with the back button.
+    bridge.send(["type": "live", "auto": true])
+    showNowPlaying()
   }
 
   public func templateApplicationScene(
