@@ -42,7 +42,7 @@ function withCarPlayScene(config) {
 
 const SCENE_DELEGATE = `internal import Expo
 import React
-import IprCarPlay
+internal import IprCarPlay
 
 @objc(SceneDelegate)
 class SceneDelegate: ExpoAppSceneDelegate {
@@ -104,7 +104,7 @@ function withCarPlayNative(config) {
       const appDelegatePath = path.join(appDir, 'AppDelegate.swift');
       let src = fs.readFileSync(appDelegatePath, 'utf8');
       if (!src.includes('import IprCarPlay')) {
-        src = src.replace('import React\n', 'import React\nimport IprCarPlay\n');
+        src = src.replace('import React\n', 'import React\ninternal import IprCarPlay\n');
       }
       if (!src.includes('IprCarPlayBridge.shared.startReact')) {
         const marker = 'return super.application(application, didFinishLaunchingWithOptions: launchOptions)';
