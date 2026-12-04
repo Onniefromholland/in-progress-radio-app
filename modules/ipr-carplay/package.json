@@ -1,0 +1,9 @@
+{
+  "name": "ipr-carplay",
+  "version": "1.0.0",
+  "description": "CarPlay audio templates for In Progress Radio",
+  "main": "src/index.ts",
+  "license": "MIT",
+  "author": "In Progress Radio",
+  "homepage": "https://inprogressradio.com"
+}
