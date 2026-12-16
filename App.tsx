@@ -17,6 +17,7 @@ import { useArtwork } from './artwork';
 import { StatusBar } from 'expo-status-bar';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { CONFIG } from './config';
+import { LiveFailover } from './failover';
 import { CarPlay } from './modules/ipr-carplay/src';
 import {
   Episode,
@@ -55,7 +56,6 @@ function Main() {
   const status = useAudioPlayerStatus(player);
   const [source, setSource] = useState<Source | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [np, setNp] = useState<NowPlaying>({ current: null, history: [] });
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -109,23 +109,39 @@ function Main() {
   }, [source, liveMeta, onAir, cover]);
 
   // ---------- playback ----------
-  const playSource = (s: Source) => {
-    setError(null);
-    setSource(s);
+  const lockMetaRef = useRef(lockMeta);
+  lockMetaRef.current = lockMeta;
+
+  const load = (uri: string, live: boolean, title?: string) => {
     try {
-      player.replace({ uri: s.kind === 'live' ? CONFIG.streamUrl : s.ep.url });
+      player.replace({ uri });
       player.play();
-      player.setActiveForLockScreen(true, s.kind === 'live' ? lockMeta : { ...lockMeta, title: s.ep.title }, {
-        showSeekForward: s.kind === 'episode',
-        showSeekBackward: s.kind === 'episode',
+      player.setActiveForLockScreen(true, live ? lockMetaRef.current : { ...lockMetaRef.current, title: title || '' }, {
+        showSeekForward: !live,
+        showSeekBackward: !live,
       });
     } catch {
       setError('Afspelen lukt niet. Controleer je internetverbinding.');
     }
   };
 
+  // Live: hoofdstream met automatische overschakeling naar de reservestream
+  const failover = useRef<LiveFailover | null>(null);
+  if (!failover.current) failover.current = new LiveFailover((uri) => load(uri, true));
+
+  const playSource = (s: Source) => {
+    setError(null);
+    setSource(s);
+    if (s.kind === 'live') {
+      failover.current!.start();
+    } else {
+      failover.current!.stop();
+      load(s.ep.url, false, s.ep.title);
+    }
+  };
+
   const stop = () => {
-    if (retry.current) clearTimeout(retry.current);
+    failover.current!.stop();
     setSource(null);
     try {
       player.pause();
@@ -145,17 +161,15 @@ function Main() {
 
   // Zelf op pauze gedrukt (in de app of op het vergrendelscherm)? Dan NIET opnieuw verbinden.
   const userPaused =
-    status.timeControlStatus === 'paused' && status.playbackState !== 'failed' && !status.didJustFinish;
+    status.timeControlStatus === 'paused' && status.playbackState !== 'failed' && !status.error && !status.didJustFinish;
 
-  // Live stream weggevallen (fout of blijft hangen)? Na 6 sec opnieuw verbinden.
+  // Live stream bewaken: fout, server vol of >15 s hangen -> herkansing, daarna reservestream
   useEffect(() => {
     if (source?.kind !== 'live') return;
-    if (status.playing || userPaused) return;
-    retry.current = setTimeout(() => playSource({ kind: 'live' }), 6000);
-    return () => {
-      if (retry.current) clearTimeout(retry.current);
-    };
-  }, [status.playing, status.isBuffering, status.timeControlStatus, status.playbackState, source]);
+    failover.current!.update(status, userPaused);
+  }, [status.playing, status.isBuffering, status.timeControlStatus, status.playbackState, status.error, source]);
+
+  useEffect(() => () => failover.current?.stop(), []);
 
   // ---------- CarPlay ----------
   const playRef = useRef(playSource);

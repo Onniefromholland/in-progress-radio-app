@@ -9,6 +9,8 @@ export const CONFIG = {
 
   // Stream (Streampakket / Centova)
   streamUrl: 'https://caster05.streampakket.com/proxy/8922/stream',
+  // Reserve (Mandelahost / Broadcaster) – de app schakelt hier automatisch naartoe als de hoofdstream wegvalt
+  backupStreamUrl: 'https://nelson.mandelahost.com/proxy/mdvvgalq/ipr-test.mp3',
 
   // Map op je website met de PHP-feeds (now-playing.php, schedule-feed.php, podcast-feed.php).
   // TIP: zet deze feeds later in een vaste map (bijv. /app-api/) en pas dit aan.
