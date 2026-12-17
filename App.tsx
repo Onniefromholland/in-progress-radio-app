@@ -127,7 +127,8 @@ function Main() {
 
   // Live: hoofdstream met automatische overschakeling naar de reservestream
   const failover = useRef<LiveFailover | null>(null);
-  if (!failover.current) failover.current = new LiveFailover((uri) => load(uri, true));
+  const [, rerender] = useState(0);
+  if (!failover.current) failover.current = new LiveFailover((uri) => load(uri, true), () => rerender((n) => n + 1));
 
   const playSource = (s: Source) => {
     setError(null);
@@ -159,15 +160,16 @@ function Main() {
     }
   }, [lockMeta]);
 
-  // Zelf op pauze gedrukt (in de app of op het vergrendelscherm)? Dan NIET opnieuw verbinden.
-  const userPaused =
-    status.timeControlStatus === 'paused' && status.playbackState !== 'failed' && !status.error && !status.didJustFinish;
-
-  // Live stream bewaken: fout, server vol of >15 s hangen -> herkansing, daarna reservestream
+  // Live stream bewaken: fout, server vol/stream weg of >15 s hangen -> herkansing, daarna reservestream.
+  // Een pauze van de luisteraar zelf (vergrendelscherm, CarPlay, oordopjes) wordt herkend en met rust gelaten.
   useEffect(() => {
     if (source?.kind !== 'live') return;
-    failover.current!.update(status, userPaused);
+    failover.current!.update(status);
   }, [status.playing, status.isBuffering, status.timeControlStatus, status.playbackState, status.error, source]);
+
+  // Op pauze (zelf gekozen)? Dan toont de knop "afspelen" i.p.v. laden.
+  const userPaused =
+    status.timeControlStatus === 'paused' && (source?.kind !== 'live' || failover.current!.userPaused);
 
   useEffect(() => () => failover.current?.stop(), []);
 

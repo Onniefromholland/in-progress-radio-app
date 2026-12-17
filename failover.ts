@@ -65,16 +65,26 @@ export function probeStream(url: string, timeoutMs = PROBE_TIMEOUT_MS): Promise<
 
 type Status = { playing: boolean; playbackState: string; error?: string | null; timeControlStatus: string };
 
+const PAUSE_CHECK_MS = 3_000; // onverklaarde pauze: na 3 s controleren of de stream nog leeft
+
 /**
  * Bewaakt de live-speler. `reload(url)` laadt een stream opnieuw in dezelfde speler
  * (vergrendelscherm-knoppen en nu-spelend-info blijven daardoor gewoon werken).
+ *
+ * Let op: iOS meldt een weggevallen stream vaak gewoon als "pauze", net als wanneer
+ * iemand op het vergrendelscherm of in CarPlay op pauze drukt. Daarom wordt bij een
+ * pauze die niet uit de app zelf komt eerst gecontroleerd of de stream nog bereikbaar is:
+ * bereikbaar = echte pauze (niets doen), niet bereikbaar = storing (overschakelen).
  */
 export class LiveFailover {
   target: Target = 'main';
+  /** true zolang de speler op pauze staat door de luisteraar zelf */
+  userPaused = false;
   private mainRetried = false;
-  private loadedAt = 0;
   private handled = false; // fout van deze laadpoging al afgehandeld
+  private errored = false; // speler meldde een fout bij deze laadpoging
   private stallTimer: ReturnType<typeof setTimeout> | null = null;
+  private pauseTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
   private okTimer: ReturnType<typeof setTimeout> | null = null;
   private probeTimer: ReturnType<typeof setInterval> | null = null;
@@ -84,16 +94,18 @@ export class LiveFailover {
   private backToMainAt = 0;
   private active = false;
   private bothDownDelay = BACKUP_FAIL_DELAY_MS;
+  private loadId = 0;
 
   constructor(private reload: (url: string) => void, private onChange?: (t: Target) => void) {}
 
   /** Gebruiker start live: begin op het huidige doel (reserve blijft als de hoofdstream nog niet terug is). */
   start() {
     this.active = true;
+    this.userPaused = false;
     this.load(this.target);
   }
 
-  /** Gebruiker stopt/pauzeert: niets meer bewaken. */
+  /** Gebruiker stopt in de app: niets meer bewaken. */
   stop() {
     this.active = false;
     this.clearTimers();
@@ -101,14 +113,19 @@ export class LiveFailover {
   }
 
   /** Aanroepen bij elke statuswijziging van de speler zolang live actief is. */
-  update(st: Status, userPaused: boolean) {
+  update(st: Status) {
     if (!this.active) return;
-    if (userPaused) {
-      this.clearStall();
+
+    if (st.error || st.playbackState === 'failed') {
+      this.errored = true;
+      this.fail();
       return;
     }
+
     if (st.playing) {
+      this.userPaused = false;
       this.clearStall();
+      this.clearPauseCheck();
       this.bothDownDelay = BACKUP_FAIL_DELAY_MS;
       // lang genoeg stabiel op de hoofdstream: wachttijd voor terugkeer weer normaal
       if (this.target === 'main' && this.backToMainAt && Date.now() - this.backToMainAt > BOUNCE_WINDOW_MS) {
@@ -123,16 +140,32 @@ export class LiveFailover {
       }
       return;
     }
-    // speelt niet: fout of hangen
+
     if (this.okTimer) {
       clearTimeout(this.okTimer);
       this.okTimer = null;
     }
-    const failed = st.playbackState === 'failed' || !!st.error;
-    if (failed && Date.now() - this.loadedAt > 1000) {
-      this.fail();
+
+    if (st.timeControlStatus === 'paused') {
+      // pauze: door de luisteraar, of de stream is weggevallen?
+      this.clearStall();
+      if (this.errored || this.userPaused || this.pauseTimer || this.handled) return;
+      const id = this.loadId;
+      this.pauseTimer = setTimeout(async () => {
+        this.pauseTimer = null;
+        const alive = await probeStream(urlFor(this.target));
+        if (!this.active || id !== this.loadId) return;
+        if (alive) {
+          this.userPaused = true; // stream werkt: echte pauze, met rust laten
+          this.onChange?.(this.target);
+        }
+        else this.fail();
+      }, PAUSE_CHECK_MS);
       return;
     }
+
+    // wacht/buffert: na 15 s is het een storing
+    this.clearPauseCheck();
     if (!this.stallTimer && !this.handled) {
       this.stallTimer = setTimeout(() => {
         this.stallTimer = null;
@@ -145,6 +178,7 @@ export class LiveFailover {
     if (this.handled || !this.active) return;
     this.handled = true;
     this.clearStall();
+    this.clearPauseCheck();
     if (this.target === 'main') {
       if (this.backToMainAt && Date.now() - this.backToMainAt < BOUNCE_WINDOW_MS) {
         // net terug en meteen weer mis: langer wachten voor de volgende terugkeer
@@ -183,8 +217,11 @@ export class LiveFailover {
   private load(t: Target) {
     if (!this.active) return;
     this.clearStall();
+    this.clearPauseCheck();
     this.handled = false;
-    this.loadedAt = Date.now();
+    this.errored = false;
+    this.userPaused = false;
+    this.loadId++;
     if (t === 'backup' && !this.probeTimer) {
       this.onBackupSince = this.onBackupSince || Date.now();
       this.startProbing();
@@ -233,8 +270,14 @@ export class LiveFailover {
     this.stallTimer = null;
   }
 
+  private clearPauseCheck() {
+    if (this.pauseTimer) clearTimeout(this.pauseTimer);
+    this.pauseTimer = null;
+  }
+
   private clearTimers() {
     this.clearStall();
+    this.clearPauseCheck();
     if (this.pendingTimer) clearTimeout(this.pendingTimer);
     if (this.okTimer) clearTimeout(this.okTimer);
     this.pendingTimer = this.okTimer = null;
