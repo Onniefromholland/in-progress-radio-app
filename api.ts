@@ -95,3 +95,52 @@ export function toBlocks(slots: Slot[], day: number): Block[] {
   }
   return out;
 }
+
+// ---------- DJ-profielen (zelfde pagina's als op de website) ----------
+export type Profile = { id: string; show: string; dj: string; url: string };
+
+const decodeHtml = (t: string) =>
+  t
+    .replace(/&amp;/g, '&')
+    .replace(/&#0*39;|&#x27;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .trim();
+
+export const norm = (t: string) => decodeHtml(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Leest de DJ-overzichtspagina van de website en haalt per kaart het profiel-ID, de show en de DJ op. */
+export async function fetchProfiles(): Promise<Profile[]> {
+  const res = await fetch(CONFIG.siteOrigin + 'djs/', { cache: 'no-store' } as RequestInit);
+  if (!res.ok) throw new Error('profielen ' + res.status);
+  const html = await res.text();
+  const out: Profile[] = [];
+  const re = /<article[^>]*ipr-v831-card[\s\S]*?<\/article>/g;
+  for (const card of html.match(re) || []) {
+    const href = card.match(/href="([^"]*ipr_profile[^"]*)"/);
+    const id = card.match(/ipr_profile=(\d+)/);
+    if (!href || !id) continue;
+    const show = card.match(/<h3[^>]*>([\s\S]*?)<\/h3>/);
+    const dj = card.match(/ipr-v831-dj[^>]*>([\s\S]*?)<\/div>/);
+    out.push({
+      id: id[1],
+      url: decodeHtml(href[1]),
+      show: show ? decodeHtml(show[1].replace(/<[^>]+>/g, '')) : '',
+      dj: dj ? decodeHtml(dj[1].replace(/<[^>]+>/g, '')) : '',
+    });
+  }
+  return out;
+}
+
+/** Zoekt het profiel bij een DJ uit het schema: eerst op show, dan op DJ-naam. */
+export function findProfile(list: Profile[], dj: string, shows: string[]): Profile | undefined {
+  const s = shows.map(norm).filter(Boolean);
+  const d = norm(dj);
+  return (
+    list.find((p) => s.includes(norm(p.show))) ||
+    list.find((p) => d && (norm(p.dj) === d || norm(p.show) === d)) ||
+    list.find((p) => d && norm(p.dj) && (norm(p.dj).includes(d) || d.includes(norm(p.dj))))
+  );
+}

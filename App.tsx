@@ -19,9 +19,13 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { CONFIG } from './config';
 import { LiveFailover } from './failover';
 import { CarPlay } from './modules/ipr-carplay/src';
+import * as WebBrowser from 'expo-web-browser';
 import {
   Episode,
   NowPlaying,
+  Profile,
+  fetchProfiles,
+  findProfile,
   Slot,
   currentSlot,
   fetchNowPlaying,
@@ -359,7 +363,25 @@ function Schedule({ slots, now, onRefresh }: { slots: Slot[]; now: Date; onRefre
   );
 }
 
+// Profiel openen als Apple-kaart die omhoog schuift (iPhone) / in-app browser (Android),
+// met de profielpagina van de website: altijd hetzelfde en actueel als de site.
+const openProfile = (url: string) =>
+  WebBrowser.openBrowserAsync(url, {
+    presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+    controlsColor: Y,
+    toolbarColor: '#000000',
+    secondaryToolbarColor: '#000000',
+    dismissButtonStyle: 'done',
+    enableBarCollapsing: true,
+    showTitle: true,
+  }).catch(() => Linking.openURL(url));
+
 function Djs({ slots }: { slots: Slot[] }) {
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  useEffect(() => {
+    fetchProfiles().then(setProfiles).catch(() => {});
+  }, []);
+
   const list = useMemo(() => {
     const map = new Map<string, { dj: string; shows: Set<string>; photo?: string; times: string[] }>();
     for (let d = 1; d <= 7; d++)
@@ -372,8 +394,10 @@ function Djs({ slots }: { slots: Slot[] }) {
         e.times.push(`${DAYS[d - 1]} ${hh(b.start)}`);
         map.set(name, e);
       }
-    return [...map.values()].sort((a, b) => a.dj.localeCompare(b.dj));
-  }, [slots]);
+    return [...map.values()]
+      .map((e) => ({ ...e, profile: findProfile(profiles, e.dj, [...e.shows]) }))
+      .sort((a, b) => a.dj.localeCompare(b.dj));
+  }, [slots, profiles]);
 
   return (
     <FlatList
@@ -382,14 +406,19 @@ function Djs({ slots }: { slots: Slot[] }) {
       contentContainerStyle={s.pad}
       ListEmptyComponent={<Text style={s.hint}>DJ's worden geladen…</Text>}
       renderItem={({ item }) => (
-        <View style={[s.row, s.epRow]}>
+        <Pressable
+          disabled={!item.profile}
+          onPress={() => item.profile && openProfile(item.profile.url)}
+          style={({ pressed }) => [s.row, s.epRow, pressed && { opacity: 0.7 }]}
+        >
           {item.photo ? <Image source={{ uri: item.photo }} style={s.avatar} /> : <View style={[s.avatar, { backgroundColor: '#222' }]} />}
           <View style={{ flex: 1 }}>
             <Text style={s.cardTitle}>{item.dj}</Text>
             <Text style={s.cardSub} numberOfLines={1}>{[...item.shows].join(', ')}</Text>
             <Text style={[s.time, { marginTop: 2 }]} numberOfLines={1}>{item.times.slice(0, 3).join(' · ')}</Text>
           </View>
-        </View>
+          {item.profile ? <Text style={{ color: Y, fontSize: 22, marginLeft: 8 }}>›</Text> : null}
+        </Pressable>
       )}
     />
   );
